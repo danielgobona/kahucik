@@ -411,6 +411,8 @@ export function QuizEditor({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ownerNickname, setOwnerNickname] = useState<string | null>(null);
+  const [isOwner, setIsOwner] = useState(true);
 
   const qIds = questions.map((_, i) => `q-${i}`);
 
@@ -432,6 +434,8 @@ export function QuizEditor({
       .then((quiz) => {
         if (cancelled) return;
         setStatus(quiz.status);
+        setOwnerNickname(quiz.owner_nickname);
+        setIsOwner(quiz.is_owner);
         if (draft) {
           setTitle(draft.title);
           setDescription(draft.description);
@@ -593,6 +597,9 @@ export function QuizEditor({
 
   return (
     <div className="space-y-6">
+      {quizId && !isOwner && ownerNickname ? (
+        <p className="text-sm text-slate-500">{t("sharedBy", { nickname: ownerNickname })}</p>
+      ) : null}
       <Card className="space-y-4">
         <Input label={t("title")} value={title} onChange={(e) => setTitle(e.target.value)} />
         <Textarea

@@ -37,10 +37,13 @@
   "dashboard": {
     "title": "Your dashboard",
     "myQuizzes": "My quizzes",
+    "sharedWithMe": "Shared with me",
     "history": "Games played",
     "newQuiz": "New quiz",
     "emptyQuizzes": "You haven't created any quizzes yet.",
+    "emptyShared": "No one has shared a quiz with you yet.",
     "emptyHistory": "No games played yet.",
+    "sharedBy": "Shared by {nickname}",
     "questions": "{count} questions",
     "statusDraft": "Draft",
     "statusPublished": "Published",
@@ -49,6 +52,7 @@
     "host": "Host live",
     "duplicate": "Duplicate",
     "archive": "Archive",
+    "share": "Share",
     "rank": "#{rank}",
     "score": "{score} pts",
     "correct": "{correct}/{total} correct",
@@ -81,7 +85,23 @@
     "saveSuccess": "Saved",
     "hostAfterPublish": "Host this quiz",
     "validationTitle": "Title is required",
-    "validationQuestion": "Each question needs text and valid options"
+    "validationQuestion": "Each question needs text and valid options",
+    "sharedBy": "Shared by {nickname}"
+  },
+  "share": {
+    "title": "Share quiz",
+    "nickname": "User nickname",
+    "nicknamePlaceholder": "Enter a nickname",
+    "submit": "Share",
+    "collaborators": "People with access",
+    "owner": "Owner",
+    "remove": "Remove",
+    "empty": "Not shared with anyone yet.",
+    "success": "Shared with {nickname}",
+    "userNotFound": "User not found",
+    "alreadyHasAccess": "That user already has access",
+    "cannotShareWithSelf": "You cannot share a quiz with yourself",
+    "removed": "Access removed"
   },
   "join": {
     "title": "Join game",

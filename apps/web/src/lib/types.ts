@@ -69,6 +69,9 @@ export interface QuizOut {
   updated_at: string;
   published_at: string | null;
   questions: QuestionOut[];
+  owner_id: string;
+  owner_nickname: string;
+  is_owner: boolean;
 }
 
 export interface QuizSummary {
@@ -78,6 +81,21 @@ export interface QuizSummary {
   status: QuizStatus;
   question_count: number;
   updated_at: string;
+  is_owner: boolean;
+  owner_nickname: string;
+}
+
+export interface QuizShare {
+  id: string;
+  user_id: string;
+  nickname: string;
+  created_at: string;
+}
+
+export interface QuizShareList {
+  owner_id: string;
+  owner_nickname: string;
+  items: QuizShare[];
 }
 
 export interface Page<T> {

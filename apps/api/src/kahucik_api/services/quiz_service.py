@@ -4,12 +4,21 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from kahucik_api.models.entities import Question, QuestionOption, QuestionType, Quiz, QuizStatus
-from kahucik_api.schemas.quiz import QuestionIn, QuizCreate, QuizUpdate
+from kahucik_api.models.entities import (
+    Question,
+    QuestionOption,
+    QuestionType,
+    Quiz,
+    QuizShare,
+    QuizStatus,
+    User,
+)
+from kahucik_api.schemas.quiz import QuestionIn, QuizCreate, QuizOut, QuizShareOut, QuizSummary, QuizUpdate
+from kahucik_api.services.normalize import normalize_nickname
 
 
 async def create_quiz(db: AsyncSession, owner_id: uuid.UUID, data: QuizCreate) -> Quiz:
@@ -19,16 +28,88 @@ async def create_quiz(db: AsyncSession, owner_id: uuid.UUID, data: QuizCreate) -
     return quiz
 
 
-async def get_owned_quiz(db: AsyncSession, quiz_id: uuid.UUID, owner_id: uuid.UUID) -> Quiz:
+def can_access_quiz(quiz: Quiz, user_id: uuid.UUID) -> bool:
+    if quiz.owner_id == user_id:
+        return True
+    return any(share.user_id == user_id for share in quiz.shares)
+
+
+def _quiz_load_options():
+    return (
+        selectinload(Quiz.questions).selectinload(Question.options),
+        selectinload(Quiz.owner),
+        selectinload(Quiz.shares).selectinload(QuizShare.user),
+    )
+
+
+async def load_quiz(db: AsyncSession, quiz_id: uuid.UUID) -> Quiz:
     result = await db.execute(
-        select(Quiz)
-        .options(selectinload(Quiz.questions).selectinload(Question.options))
-        .where(Quiz.id == quiz_id, Quiz.owner_id == owner_id)
+        select(Quiz).options(*_quiz_load_options()).where(Quiz.id == quiz_id)
     )
     quiz = result.scalar_one_or_none()
     if quiz is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Quiz not found")
     return quiz
+
+
+async def get_accessible_quiz(db: AsyncSession, quiz_id: uuid.UUID, user_id: uuid.UUID) -> Quiz:
+    quiz = await load_quiz(db, quiz_id)
+    if not can_access_quiz(quiz, user_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Quiz not found")
+    return quiz
+
+
+def serialize_quiz(quiz: Quiz, user_id: uuid.UUID) -> QuizOut:
+    return QuizOut.model_validate(quiz).model_copy(
+        update={
+            "owner_nickname": quiz.owner.nickname,
+            "is_owner": quiz.owner_id == user_id,
+        }
+    )
+
+
+def serialize_quiz_summary(quiz: Quiz, user_id: uuid.UUID) -> QuizSummary:
+    return QuizSummary(
+        id=quiz.id,
+        title=quiz.title,
+        description=quiz.description,
+        status=quiz.status.value,
+        question_count=len(quiz.questions),
+        updated_at=quiz.updated_at,
+        is_owner=quiz.owner_id == user_id,
+        owner_nickname=quiz.owner.nickname,
+    )
+
+
+def serialize_share(share: QuizShare) -> QuizShareOut:
+    return QuizShareOut(
+        id=share.id,
+        user_id=share.user_id,
+        nickname=share.user.nickname,
+        created_at=share.created_at,
+    )
+
+
+def resolve_share_recipient(
+    recipient: User | None,
+    *,
+    actor_id: uuid.UUID,
+    owner_id: uuid.UUID,
+    already_shared: bool,
+) -> User:
+    if recipient is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    if recipient.id == actor_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot share a quiz with yourself",
+        )
+    if recipient.id == owner_id or already_shared:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="User already has access",
+        )
+    return recipient
 
 
 async def list_quizzes(
@@ -46,13 +127,85 @@ async def list_quizzes(
     )
     result = await db.execute(
         select(Quiz)
-        .options(selectinload(Quiz.questions))
+        .options(selectinload(Quiz.questions), selectinload(Quiz.owner))
         .where(*filters)
         .order_by(Quiz.updated_at.desc())
         .limit(limit)
         .offset(offset)
     )
     return list(result.scalars().all()), total
+
+
+async def list_shared_quizzes(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    *,
+    limit: int = 20,
+    offset: int = 0,
+) -> tuple[list[Quiz], int]:
+    filters = (QuizShare.user_id == user_id, Quiz.status != QuizStatus.ARCHIVED)
+    total = int(
+        (
+            await db.execute(
+                select(func.count())
+                .select_from(Quiz)
+                .join(QuizShare, QuizShare.quiz_id == Quiz.id)
+                .where(*filters)
+            )
+        ).scalar_one()
+    )
+    result = await db.execute(
+        select(Quiz)
+        .join(QuizShare, QuizShare.quiz_id == Quiz.id)
+        .options(selectinload(Quiz.questions), selectinload(Quiz.owner))
+        .where(*filters)
+        .order_by(Quiz.updated_at.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    return list(result.scalars().unique().all()), total
+
+
+async def find_user_by_nickname(db: AsyncSession, nickname: str) -> User | None:
+    nick_n = normalize_nickname(nickname)
+    if not nick_n:
+        return None
+    result = await db.execute(select(User).where(User.nickname_normalized == nick_n))
+    return result.scalar_one_or_none()
+
+
+async def share_quiz(db: AsyncSession, quiz: Quiz, actor_id: uuid.UUID, nickname: str) -> QuizShare:
+    recipient = await find_user_by_nickname(db, nickname)
+    already_shared = False
+    if recipient is not None:
+        existing = await db.scalar(
+            select(QuizShare.id).where(
+                QuizShare.quiz_id == quiz.id,
+                QuizShare.user_id == recipient.id,
+            )
+        )
+        already_shared = existing is not None
+    recipient = resolve_share_recipient(
+        recipient,
+        actor_id=actor_id,
+        owner_id=quiz.owner_id,
+        already_shared=already_shared,
+    )
+    share = QuizShare(quiz_id=quiz.id, user_id=recipient.id)
+    db.add(share)
+    await db.flush()
+    share.user = recipient
+    return share
+
+
+async def unshare_quiz(db: AsyncSession, quiz: Quiz, share_id: uuid.UUID) -> None:
+    share = await db.scalar(
+        select(QuizShare).where(QuizShare.id == share_id, QuizShare.quiz_id == quiz.id)
+    )
+    if share is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share not found")
+    await db.execute(delete(QuizShare).where(QuizShare.id == share.id))
+    await db.flush()
 
 
 def _replace_questions(quiz: Quiz, questions: list[QuestionIn]) -> None:
@@ -94,7 +247,7 @@ async def update_quiz(db: AsyncSession, quiz: Quiz, data: QuizUpdate) -> Quiz:
         _replace_questions(quiz, data.questions)
     quiz.updated_at = datetime.now(UTC)
     await db.flush()
-    return await get_owned_quiz(db, quiz.id, quiz.owner_id)
+    return await load_quiz(db, quiz.id)
 
 
 async def publish_quiz(db: AsyncSession, quiz: Quiz) -> Quiz:
@@ -150,7 +303,7 @@ async def duplicate_quiz(db: AsyncSession, quiz: Quiz, owner_id: uuid.UUID) -> Q
         clone.questions.append(nq)
     db.add(clone)
     await db.flush()
-    return await get_owned_quiz(db, clone.id, owner_id)
+    return await load_quiz(db, clone.id)
 
 
 def quiz_snapshot(quiz: Quiz) -> dict:

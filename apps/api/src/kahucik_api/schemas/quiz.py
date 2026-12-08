@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 QuestionType = Literal["quiz", "true_false", "multi_select", "puzzle"]
 QuizStatus = Literal["draft", "published", "archived"]
@@ -96,6 +96,9 @@ class QuizOut(BaseModel):
     updated_at: datetime
     published_at: datetime | None
     questions: list[QuestionOut] = Field(default_factory=list)
+    owner_id: UUID
+    owner_nickname: str = ""
+    is_owner: bool = False
 
     model_config = {"from_attributes": True}
 
@@ -107,6 +110,33 @@ class QuizSummary(BaseModel):
     status: QuizStatus
     question_count: int
     updated_at: datetime
+    is_owner: bool = True
+    owner_nickname: str = ""
+
+
+class QuizShareCreate(BaseModel):
+    nickname: str = Field(min_length=1, max_length=40)
+
+    @field_validator("nickname")
+    @classmethod
+    def strip_nickname(cls, value: str) -> str:
+        cleaned = " ".join(value.strip().split())
+        if not cleaned:
+            raise ValueError("Nickname is required")
+        return cleaned
+
+
+class QuizShareOut(BaseModel):
+    id: UUID
+    user_id: UUID
+    nickname: str
+    created_at: datetime
+
+
+class QuizShareListOut(BaseModel):
+    owner_id: UUID
+    owner_nickname: str
+    items: list[QuizShareOut] = Field(default_factory=list)
 
 
 class MediaOut(BaseModel):

@@ -61,6 +61,7 @@ class User(Base):
     )
 
     quizzes: Mapped[list[Quiz]] = relationship(back_populates="owner")
+    quiz_shares: Mapped[list[QuizShare]] = relationship(back_populates="user")
     sessions: Mapped[list[SessionToken]] = relationship(back_populates="user")
     results: Mapped[list[GameResult]] = relationship(back_populates="user")
 
@@ -114,6 +115,22 @@ class Quiz(Base):
     questions: Mapped[list[Question]] = relationship(
         back_populates="quiz", cascade="all, delete-orphan", order_by="Question.position"
     )
+    shares: Mapped[list[QuizShare]] = relationship(
+        back_populates="quiz", cascade="all, delete-orphan"
+    )
+
+
+class QuizShare(Base):
+    __tablename__ = "quiz_shares"
+    __table_args__ = (UniqueConstraint("quiz_id", "user_id", name="uq_quiz_share_user"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    quiz_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quizzes.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    quiz: Mapped[Quiz] = relationship(back_populates="shares")
+    user: Mapped[User] = relationship(back_populates="quiz_shares")
 
 
 class Question(Base):
