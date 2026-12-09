@@ -35,7 +35,7 @@ export function ShareQuizPanel({
   const [submitting, setSubmitting] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [shares, setShares] = useState<QuizShare[]>([]);
-  const [ownerNickname, setOwnerNickname] = useState<string | null>(null);
+  const [ownerEmail, setOwnerEmail] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
 
@@ -47,7 +47,7 @@ export function ShareQuizPanel({
       .then((data) => {
         if (cancelled) return;
         setShares(data.items);
-        setOwnerNickname(data.owner_nickname);
+        setOwnerEmail(data.owner_email);
         setListError(null);
         setLoaded(true);
       })
@@ -143,9 +143,9 @@ export function ShareQuizPanel({
           <p className="text-sm text-rose-600">{listError}</p>
         ) : (
           <ul className="space-y-2">
-            {ownerNickname ? (
+            {ownerEmail ? (
               <li className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-sm">
-                <span className="font-medium text-slate-800">{ownerNickname}</span>
+                <span className="font-medium text-slate-800">{ownerEmail}</span>
                 <span className="text-xs uppercase tracking-wide text-slate-500">
                   {t("owner")}
                 </span>

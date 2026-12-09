@@ -139,7 +139,7 @@ class QuizShareOut(BaseModel):
 
 class QuizShareListOut(BaseModel):
     owner_id: UUID
-    owner_nickname: str
+    owner_email: str
     items: list[QuizShareOut] = Field(default_factory=list)
 
 

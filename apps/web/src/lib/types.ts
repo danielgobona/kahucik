@@ -94,7 +94,7 @@ export interface QuizShare {
 
 export interface QuizShareList {
   owner_id: string;
-  owner_nickname: string;
+  owner_email: string;
   items: QuizShare[];
 }
 
