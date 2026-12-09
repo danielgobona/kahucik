@@ -21,7 +21,7 @@ from kahucik_api.schemas.game import (
     JoinResponse,
     LeaderboardEntry,
 )
-from kahucik_api.services.quiz_service import get_owned_quiz
+from kahucik_api.services.quiz_service import get_accessible_quiz
 
 router = APIRouter(prefix="/api/games", tags=["games"])
 
@@ -47,7 +47,7 @@ async def host_game(
     user: User = Depends(require_user),
     settings: Settings = Depends(get_settings),
 ) -> GameOut:
-    quiz = await get_owned_quiz(db, body.quiz_id, user.id)
+    quiz = await get_accessible_quiz(db, body.quiz_id, user.id)
     game = await engine.create_game(db, user, quiz, settings)
     await db.commit()
     game = await engine.get_game(db, game.id)

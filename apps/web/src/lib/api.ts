@@ -8,6 +8,8 @@ import type {
   MediaOut,
   Page,
   QuizOut,
+  QuizShare,
+  QuizShareList,
   QuizSummary,
   QuestionIn,
 } from "./types";
@@ -180,6 +182,31 @@ export const api = {
 
   duplicateQuiz(id: string) {
     return request<QuizOut>(`/api/quizzes/${id}/duplicate`, { method: "POST" });
+  },
+
+  listSharedQuizzes(params?: { limit?: number; offset?: number }) {
+    const search = new URLSearchParams();
+    if (params?.limit != null) search.set("limit", String(params.limit));
+    if (params?.offset != null) search.set("offset", String(params.offset));
+    const qs = search.toString();
+    return request<Page<QuizSummary>>(`/api/quizzes/shared${qs ? `?${qs}` : ""}`);
+  },
+
+  listQuizShares(quizId: string) {
+    return request<QuizShareList>(`/api/quizzes/${quizId}/shares`);
+  },
+
+  shareQuiz(quizId: string, nickname: string) {
+    return request<QuizShare>(`/api/quizzes/${quizId}/shares`, {
+      method: "POST",
+      body: JSON.stringify({ nickname }),
+    });
+  },
+
+  unshareQuiz(quizId: string, shareId: string) {
+    return request<void>(`/api/quizzes/${quizId}/shares/${shareId}`, {
+      method: "DELETE",
+    });
   },
 
   uploadMedia(file: File) {

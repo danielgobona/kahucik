@@ -37,10 +37,13 @@
   "dashboard": {
     "title": "Tvoj prehľad",
     "myQuizzes": "Moje kvízy",
+    "sharedWithMe": "Zdieľané so mnou",
     "history": "Odohrané hry",
     "newQuiz": "Nový kvíz",
     "emptyQuizzes": "Zatiaľ si nevytvoril žiadne kvízy.",
+    "emptyShared": "Zatiaľ s tebou nikto nezdieľal kvíz.",
     "emptyHistory": "Zatiaľ žiadne odohrané hry.",
+    "sharedBy": "Zdieľané od {nickname}",
     "questions": "{count} otázok",
     "statusDraft": "Koncept",
     "statusPublished": "Publikovaný",
@@ -49,6 +52,7 @@
     "host": "Hosťovať naživo",
     "duplicate": "Duplikovať",
     "archive": "Archivovať",
+    "share": "Zdieľať",
     "rank": "#{rank}",
     "score": "{score} bodov",
     "correct": "{correct}/{total} správne",
@@ -81,7 +85,23 @@
     "saveSuccess": "Uložené",
     "hostAfterPublish": "Hosťovať tento kvíz",
     "validationTitle": "Názov je povinný",
-    "validationQuestion": "Každá otázka potrebuje text a platné možnosti"
+    "validationQuestion": "Každá otázka potrebuje text a platné možnosti",
+    "sharedBy": "Zdieľané od {nickname}"
+  },
+  "share": {
+    "title": "Zdieľať kvíz",
+    "nickname": "Prezývka používateľa",
+    "nicknamePlaceholder": "Zadaj prezývku",
+    "submit": "Zdieľať",
+    "collaborators": "Ľudia s prístupom",
+    "owner": "Vlastník",
+    "remove": "Odobrať",
+    "empty": "Zatiaľ nezdieľané s nikým.",
+    "success": "Zdieľané s {nickname}",
+    "userNotFound": "Používateľ neexistuje",
+    "alreadyHasAccess": "Tento používateľ už má prístup",
+    "cannotShareWithSelf": "Nemôžeš zdieľať kvíz sám so sebou",
+    "removed": "Prístup odobratý"
   },
   "join": {
     "title": "Pripoj sa k hre",
