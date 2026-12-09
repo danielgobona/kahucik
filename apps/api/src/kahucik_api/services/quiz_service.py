@@ -18,7 +18,7 @@ from kahucik_api.models.entities import (
     User,
 )
 from kahucik_api.schemas.quiz import QuestionIn, QuizCreate, QuizOut, QuizShareOut, QuizSummary, QuizUpdate
-from kahucik_api.services.normalize import normalize_nickname
+from kahucik_api.services.normalize import normalize_email
 
 
 async def create_quiz(db: AsyncSession, owner_id: uuid.UUID, data: QuizCreate) -> Quiz:
@@ -85,7 +85,7 @@ def serialize_share(share: QuizShare) -> QuizShareOut:
     return QuizShareOut(
         id=share.id,
         user_id=share.user_id,
-        nickname=share.user.nickname,
+        email=share.user.email,
         created_at=share.created_at,
     )
 
@@ -166,16 +166,16 @@ async def list_shared_quizzes(
     return list(result.scalars().unique().all()), total
 
 
-async def find_user_by_nickname(db: AsyncSession, nickname: str) -> User | None:
-    nick_n = normalize_nickname(nickname)
-    if not nick_n:
+async def find_user_by_email(db: AsyncSession, email: str) -> User | None:
+    email_n = normalize_email(email)
+    if not email_n:
         return None
-    result = await db.execute(select(User).where(User.nickname_normalized == nick_n))
+    result = await db.execute(select(User).where(User.email_normalized == email_n))
     return result.scalar_one_or_none()
 
 
-async def share_quiz(db: AsyncSession, quiz: Quiz, actor_id: uuid.UUID, nickname: str) -> QuizShare:
-    recipient = await find_user_by_nickname(db, nickname)
+async def share_quiz(db: AsyncSession, quiz: Quiz, actor_id: uuid.UUID, email: str) -> QuizShare:
+    recipient = await find_user_by_email(db, email)
     already_shared = False
     if recipient is not None:
         existing = await db.scalar(

@@ -29,7 +29,7 @@ export function ShareQuizPanel({
 }) {
   const t = useTranslations("share");
   const tc = useTranslations("common");
-  const [nickname, setNickname] = useState("");
+  const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -63,7 +63,7 @@ export function ShareQuizPanel({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const value = nickname.trim();
+    const value = email.trim();
     if (!value) return;
     setSubmitting(true);
     setError(null);
@@ -73,8 +73,8 @@ export function ShareQuizPanel({
       setShares((prev) =>
         prev.some((item) => item.id === share.id) ? prev : [...prev, share],
       );
-      setNickname("");
-      setMessage(t("success", { nickname: share.nickname }));
+      setEmail("");
+      setMessage(t("success", { email: share.email }));
     } catch (err) {
       const detail = err instanceof ApiClientError ? err.detail : "";
       setError(shareErrorMessage(detail, t, tc("error")));
@@ -104,15 +104,16 @@ export function ShareQuizPanel({
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[12rem] flex-1">
           <Input
-            label={t("nickname")}
-            value={nickname}
+            label={t("email")}
+            type="email"
+            value={email}
             onChange={(e) => {
-              setNickname(e.target.value);
+              setEmail(e.target.value);
               if (error) setError(null);
             }}
-            placeholder={t("nicknamePlaceholder")}
-            maxLength={40}
-            autoComplete="off"
+            placeholder={t("emailPlaceholder")}
+            maxLength={255}
+            autoComplete="email"
             required
             error={error ?? undefined}
           />
@@ -155,7 +156,7 @@ export function ShareQuizPanel({
                 key={share.id}
                 className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-sm"
               >
-                <span className="font-medium text-slate-800">{share.nickname}</span>
+                <span className="font-medium text-slate-800">{share.email}</span>
                 <Button
                   variant="ghost"
                   size="sm"

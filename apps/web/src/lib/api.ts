@@ -196,10 +196,10 @@ export const api = {
     return request<QuizShareList>(`/api/quizzes/${quizId}/shares`);
   },
 
-  shareQuiz(quizId: string, nickname: string) {
+  shareQuiz(quizId: string, email: string) {
     return request<QuizShare>(`/api/quizzes/${quizId}/shares`, {
       method: "POST",
-      body: JSON.stringify({ nickname }),
+      body: JSON.stringify({ email }),
     });
   },
 

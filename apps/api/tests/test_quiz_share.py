@@ -21,14 +21,14 @@ def _user(user_id: uuid.UUID | None = None) -> User:
     )
 
 
-def test_share_create_strips_nickname():
-    body = QuizShareCreate(nickname="  BobTheBuilder  ")
-    assert body.nickname == "BobTheBuilder"
+def test_share_create_normalizes_email():
+    body = QuizShareCreate(email="  Bob@Example.COM  ")
+    assert body.email == "bob@example.com"
 
 
-def test_share_create_rejects_blank_nickname():
+def test_share_create_rejects_invalid_email():
     with pytest.raises(ValidationError):
-        QuizShareCreate(nickname="   ")
+        QuizShareCreate(email="not-an-email")
 
 
 def test_missing_user_raises_not_found():

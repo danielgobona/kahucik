@@ -166,7 +166,7 @@ async def share_quiz(
     user: User = Depends(require_user),
 ) -> QuizShareOut:
     quiz = await quiz_service.get_accessible_quiz(db, quiz_id, user.id)
-    share = await quiz_service.share_quiz(db, quiz, user.id, body.nickname)
+    share = await quiz_service.share_quiz(db, quiz, user.id, body.email)
     await db.commit()
     return quiz_service.serialize_share(share)
 

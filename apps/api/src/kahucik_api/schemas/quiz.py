@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 QuestionType = Literal["quiz", "true_false", "multi_select", "puzzle"]
 QuizStatus = Literal["draft", "published", "archived"]
@@ -115,21 +115,25 @@ class QuizSummary(BaseModel):
 
 
 class QuizShareCreate(BaseModel):
-    nickname: str = Field(min_length=1, max_length=40)
+    email: EmailStr
 
-    @field_validator("nickname")
+    @field_validator("email", mode="before")
     @classmethod
-    def strip_nickname(cls, value: str) -> str:
-        cleaned = " ".join(value.strip().split())
-        if not cleaned:
-            raise ValueError("Nickname is required")
-        return cleaned
+    def strip_email(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return value.lower()
 
 
 class QuizShareOut(BaseModel):
     id: UUID
     user_id: UUID
-    nickname: str
+    email: str
     created_at: datetime
 
 

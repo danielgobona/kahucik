@@ -80,7 +80,7 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 npm run dev
 - Registered accounts (nickname + email + password, no email verification)
 - Guest join per game
 - Quiz editor: quiz, true/false, multi-select, puzzle + images
-- Share quizzes with other users by nickname (full edit access; error if the user does not exist)
+- Share quizzes with other users by email (full edit access; error if the user does not exist)
 - Host TV flow with QR/code, timers, early close when all answered
 - Player mobile flow with locked answers, score, rank
 - Global leaderboard for registered users only
