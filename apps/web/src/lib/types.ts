@@ -88,12 +88,14 @@ export interface QuizSummary {
 export interface QuizShare {
   id: string;
   user_id: string;
+  nickname: string;
   email: string;
   created_at: string;
 }
 
 export interface QuizShareList {
   owner_id: string;
+  owner_nickname: string;
   owner_email: string;
   items: QuizShare[];
 }

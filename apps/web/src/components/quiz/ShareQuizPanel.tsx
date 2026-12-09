@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Share2, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import { api, ApiClientError } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import type { QuizShare } from "@/lib/types";
 
 function shareErrorMessage(
@@ -18,6 +18,52 @@ function shareErrorMessage(
   if (detail === "User already has access") return t("alreadyHasAccess");
   if (detail === "Cannot share a quiz with yourself") return t("cannotShareWithSelf");
   return detail || fallback;
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function PersonRow({
+  nickname,
+  email,
+  owner = false,
+  action,
+}: {
+  nickname: string;
+  email: string;
+  owner?: boolean;
+  action?: ReactNode;
+}) {
+  const t = useTranslations("share");
+  return (
+    <li className="flex items-center gap-3 px-4 py-3">
+      <span
+        className={cn(
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
+          owner ? "bg-coral-100 text-coral-600" : "bg-slate-100 text-slate-600",
+        )}
+        aria-hidden
+      >
+        {initials(nickname)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-medium text-slate-800">{nickname}</span>
+          {owner ? (
+            <span className="shrink-0 rounded-full bg-coral-50 px-2 py-0.5 text-[11px] font-semibold text-coral-600">
+              {t("owner")}
+            </span>
+          ) : null}
+        </div>
+        <p className="truncate text-sm text-slate-500">{email}</p>
+      </div>
+      {action}
+    </li>
+  );
 }
 
 export function ShareQuizPanel({
@@ -35,6 +81,7 @@ export function ShareQuizPanel({
   const [submitting, setSubmitting] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [shares, setShares] = useState<QuizShare[]>([]);
+  const [ownerNickname, setOwnerNickname] = useState<string | null>(null);
   const [ownerEmail, setOwnerEmail] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
@@ -47,6 +94,7 @@ export function ShareQuizPanel({
       .then((data) => {
         if (cancelled) return;
         setShares(data.items);
+        setOwnerNickname(data.owner_nickname);
         setOwnerEmail(data.owner_email);
         setListError(null);
         setLoaded(true);
@@ -74,7 +122,7 @@ export function ShareQuizPanel({
         prev.some((item) => item.id === share.id) ? prev : [...prev, share],
       );
       setEmail("");
-      setMessage(t("success", { email: share.email }));
+      setMessage(t("success", { nickname: share.nickname }));
     } catch (err) {
       const detail = err instanceof ApiClientError ? err.detail : "";
       setError(shareErrorMessage(detail, t, tc("error")));
@@ -100,30 +148,35 @@ export function ShareQuizPanel({
   };
 
   const form = (
-    <form className="flex flex-col gap-2" onSubmit={(event) => void submit(event)}>
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-[12rem] flex-1">
-          <Input
-            label={t("email")}
-            type="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (error) setError(null);
-            }}
-            placeholder={t("emailPlaceholder")}
-            maxLength={255}
-            autoComplete="email"
-            required
-            error={error ?? undefined}
-          />
-        </div>
-        <Button type="submit" size="sm" loading={submitting}>
+    <form onSubmit={(event) => void submit(event)}>
+      <label className="block text-sm font-medium text-slate-700" htmlFor={`share-email-${quizId}`}>
+        {t("email")}
+      </label>
+      <div className="mt-1.5 flex items-center gap-2">
+        <input
+          id={`share-email-${quizId}`}
+          type="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (error) setError(null);
+          }}
+          placeholder={t("emailPlaceholder")}
+          maxLength={255}
+          autoComplete="email"
+          required
+          className={cn(
+            "h-11 min-w-0 flex-1 rounded-xl border bg-white px-3 text-slate-900 shadow-inner outline-none transition placeholder:text-slate-400 focus:border-coral-400 focus:ring-2 focus:ring-coral-200",
+            error ? "border-rose-400 focus:border-rose-400 focus:ring-rose-200" : "border-slate-200",
+          )}
+        />
+        <Button type="submit" className="h-11 shrink-0 px-4" loading={submitting}>
           <Share2 className="h-4 w-4" />
           {t("submit")}
         </Button>
       </div>
-      {message ? <p className="text-sm text-emerald-600">{message}</p> : null}
+      {error ? <p className="mt-1.5 text-sm text-rose-600">{error}</p> : null}
+      {message ? <p className="mt-1.5 text-sm text-emerald-600">{message}</p> : null}
     </form>
   );
 
@@ -132,45 +185,52 @@ export function ShareQuizPanel({
   }
 
   return (
-    <Card className="mb-6 space-y-4">
-      <CardTitle>{t("title")}</CardTitle>
-      {form}
-      <div>
-        <h3 className="mb-2 text-sm font-medium text-slate-700">{t("collaborators")}</h3>
+    <Card className="mb-6 max-w-xl p-0">
+      <div className="space-y-4 p-5">
+        <div>
+          <CardTitle>{t("title")}</CardTitle>
+          <p className="mt-1 text-sm text-slate-500">{t("hint")}</p>
+        </div>
+        {form}
+      </div>
+      <div className="border-t border-slate-100">
+        <h3 className="px-5 pt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+          {t("collaborators")}
+        </h3>
         {!loaded ? (
-          <p className="text-sm text-slate-500">{tc("loading")}</p>
+          <p className="px-5 py-4 text-sm text-slate-500">{tc("loading")}</p>
         ) : listError ? (
-          <p className="text-sm text-rose-600">{listError}</p>
+          <p className="px-5 py-4 text-sm text-rose-600">{listError}</p>
         ) : (
-          <ul className="space-y-2">
-            {ownerEmail ? (
-              <li className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-sm">
-                <span className="font-medium text-slate-800">{ownerEmail}</span>
-                <span className="text-xs uppercase tracking-wide text-slate-500">
-                  {t("owner")}
-                </span>
-              </li>
+          <ul className="divide-y divide-slate-100 pb-1">
+            {ownerNickname && ownerEmail ? (
+              <PersonRow nickname={ownerNickname} email={ownerEmail} owner />
             ) : null}
             {shares.map((share) => (
-              <li
+              <PersonRow
                 key={share.id}
-                className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-sm"
-              >
-                <span className="font-medium text-slate-800">{share.email}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  loading={removingId === share.id}
-                  onClick={() => void removeShare(share)}
-                >
-                  <UserMinus className="h-4 w-4" />
-                  {t("remove")}
-                </Button>
-              </li>
+                nickname={share.nickname}
+                email={share.email}
+                action={
+                  <button
+                    type="button"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                    aria-label={t("remove")}
+                    title={t("remove")}
+                    disabled={removingId === share.id}
+                    onClick={() => void removeShare(share)}
+                  >
+                    {removingId === share.id ? (
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-rose-200 border-t-rose-500" />
+                    ) : (
+                      <UserMinus className="h-4 w-4" />
+                    )}
+                  </button>
+                }
+              />
             ))}
             {shares.length === 0 ? (
-              <li className="text-sm text-slate-500">{t("empty")}</li>
+              <li className="px-5 py-4 text-sm text-slate-500">{t("empty")}</li>
             ) : null}
           </ul>
         )}

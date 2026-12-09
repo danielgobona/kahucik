@@ -133,12 +133,14 @@ class QuizShareCreate(BaseModel):
 class QuizShareOut(BaseModel):
     id: UUID
     user_id: UUID
+    nickname: str
     email: str
     created_at: datetime
 
 
 class QuizShareListOut(BaseModel):
     owner_id: UUID
+    owner_nickname: str
     owner_email: str
     items: list[QuizShareOut] = Field(default_factory=list)
 

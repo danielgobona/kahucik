@@ -150,6 +150,7 @@ async def list_shares(
     quiz = await quiz_service.get_accessible_quiz(db, quiz_id, user.id)
     return QuizShareListOut(
         owner_id=quiz.owner_id,
+        owner_nickname=quiz.owner.nickname,
         owner_email=quiz.owner.email,
         items=[
             quiz_service.serialize_share(share)

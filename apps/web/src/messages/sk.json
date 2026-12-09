@@ -90,6 +90,7 @@
   },
   "share": {
     "title": "Zdieľať kvíz",
+    "hint": "Pozvi niekoho e-mailom. Môže kvíz upravovať.",
     "email": "E-mail",
     "emailPlaceholder": "meno@example.com",
     "submit": "Zdieľať",
@@ -97,7 +98,7 @@
     "owner": "Vlastník",
     "remove": "Odobrať",
     "empty": "Zatiaľ nezdieľané s nikým.",
-    "success": "Zdieľané s {email}",
+    "success": "Zdieľané s {nickname}",
     "userNotFound": "Používateľ neexistuje",
     "alreadyHasAccess": "Tento používateľ už má prístup",
     "cannotShareWithSelf": "Nemôžeš zdieľať kvíz sám so sebou",

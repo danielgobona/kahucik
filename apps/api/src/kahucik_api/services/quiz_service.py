@@ -85,6 +85,7 @@ def serialize_share(share: QuizShare) -> QuizShareOut:
     return QuizShareOut(
         id=share.id,
         user_id=share.user_id,
+        nickname=share.user.nickname,
         email=share.user.email,
         created_at=share.created_at,
     )
